@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UniRide</title>
+<link rel="icon" type="image/png" href="UniRide%20Logo.png?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<style>
+:root{--bg:#0d1117;--panel:#151b24;--line:#263041;--text:#eef2f7;--mute:#8d9bb0;--acc:#3ea6ff;--gold:#ffc83d;--red:#e5484d;color-scheme:dark}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+h1,h2,h3,.brand{font-family:'Rajdhani',sans-serif;letter-spacing:.02em}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.view{display:none;min-height:calc(100vh - 69px)}.view.on{display:block}
+.brand{font-size:28px;font-weight:700}.brand b{color:var(--acc)}
+.brandimg{height:44px;width:auto;max-width:100%;object-fit:contain;display:block;flex:none;align-self:flex-start}
+.btn{background:var(--acc);color:#04121f;border:0;border-radius:8px;padding:12px 20px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block;text-align:center;min-height:44px}
+.btn:hover{filter:brightness(1.1)}.ghost{background:none;border:1px solid var(--line);color:var(--text)}.sm{padding:8px 14px;font-size:14px;min-height:40px}
+input,select,textarea{width:100%;background:#0d1117;border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:6px}
+label{display:block;font-size:14px;color:var(--mute);margin-top:14px}
+.badge{font-size:12px;padding:2px 8px;border-radius:99px;background:#12301f;color:#5ee08a;font-weight:700;white-space:nowrap}.badge.w{background:#3a2e10;color:var(--gold)}.badge.r{background:#3a1517;color:#ff8a8e}
+.stars{color:var(--gold);letter-spacing:2px}
+.lnk{background:none;border:0;color:var(--acc);cursor:pointer;font-size:13px;padding:4px 0}
+
+/* auth */
+#auth.on{display:grid;grid-template-columns:1.1fr 1fr;min-height:100vh}
+.hero{position:relative;overflow:hidden;padding:48px;display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(ellipse at 30% 110%,#1d4e7a 0,transparent 60%),#0a0e14;border-right:1px solid var(--line)}
+.hero>*{position:relative;z-index:1}
+.hero>.bgvid,.hero>.shade{position:absolute;inset:0;z-index:0;width:100%;height:100%}
+.bgvid{object-fit:cover}
+.shade{background:linear-gradient(180deg,rgba(10,14,20,.55),rgba(10,14,20,.3) 40%,rgba(10,14,20,.85))}
+.hero .brandimg{height:72px}
+.hero h1{font-size:clamp(36px,5vw,72px);line-height:1;max-width:520px;text-shadow:0 2px 18px rgba(0,0,0,.5)}
+.hero p{color:#c4cfdd;margin-top:16px;max-width:420px;line-height:1.5}
+.road{height:3px;background:repeating-linear-gradient(90deg,var(--gold) 0 30px,transparent 30px 60px)}
+.card{margin:auto;width:min(400px,92%);padding:32px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.tabs{display:flex;gap:6px;background:#0d1117;padding:4px;border-radius:10px;margin-bottom:8px}
+.tabs button{flex:1;padding:10px;border:0;background:none;border-radius:8px;cursor:pointer;color:var(--mute);font-weight:700;min-height:44px}
+.tabs .on{background:var(--line);color:var(--text)}
+.err{color:#ff7b7b;font-size:14px;min-height:20px;margin-top:10px}
+.card .btn{width:100%;margin-top:8px}
+
+/* top bar */
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 32px;border-bottom:1px solid var(--line)}
+.bar .brandimg{align-self:center}
+.lt{display:flex;align-items:center;gap:14px}
+.bar nav{display:flex;gap:8px;align-items:center;color:var(--mute);font-size:14px;flex-wrap:wrap}
+.wrap{padding:32px;max-width:1280px;margin:auto}
+.wrap h2{font-size:36px}.wrap>p{color:var(--mute);margin:6px 0 20px}
+
+/* institutions */
+#search{max-width:340px;margin:0 0 24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.inst{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;text-align:left;cursor:pointer;transition:border-color .15s,transform .15s}
+.inst:hover{border-color:var(--c);transform:translateY(-3px)}
+.logo{height:96px;display:grid;place-items:center;margin-bottom:14px;background:#fff;border-radius:8px;padding:8px}
+.logo img{max-height:80px;max-width:90%;object-fit:contain}.logo span{font:700 26px Rajdhani;color:var(--c)}
+.inst h3{font-size:22px}.inst small{color:var(--mute)}
+
+/* ride */
+.ride,.tg{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;padding:24px 32px;max-width:1360px;margin:auto}
+.stage{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);min-height:520px;background:radial-gradient(ellipse at 50% 85%,#25405c 0,#0d1117 70%)}
+model-viewer{width:100%;height:100%;min-height:520px;--poster-color:transparent}
+#cph{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:30px 30px 90px}
+.plate{position:absolute;left:20px;bottom:18px;pointer-events:none}
+.plate h2{font-size:34px}.plate p{color:var(--mute)}
+.hint{position:absolute;right:16px;top:14px;font-size:12px;color:var(--mute)}
+.side h2{font-size:30px}.side>p{color:var(--mute);margin:4px 0 14px}
+.drivers{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto;padding-right:4px;-webkit-overflow-scrolling:touch}
+.drv{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+.drv.on{border-color:var(--acc);background:#14263a}
+.av{width:42px;height:42px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-weight:700;flex:none;object-fit:cover}
+.drv>div{flex:1;min-width:0}.drv strong{display:block}.drv small{color:var(--mute)}
+.fare{font:700 20px Rajdhani;white-space:nowrap}
+.book{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fbox{margin-top:12px;padding:10px 12px;border-radius:8px;background:#0d1117;border:1px dashed var(--line);font-size:14px}
+.fbox b{color:var(--gold);font:700 20px Rajdhani}
+.book .btn{width:100%;margin-top:16px}
+
+/* gender filter */
+.gf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.gf button{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:700;min-height:44px}
+.gf span{font-size:22px;line-height:1}
+.gf [data-g=M] span,.gs.M{color:#5aaeff}.gf [data-g=F] span,.gs.F{color:#ff7eb6}
+.gf button[aria-pressed=true]{border-color:var(--acc);background:#14263a}
+.gf [data-g=F][aria-pressed=true]{border-color:#ff7eb6;background:#2a1624}
+
+/* trip */
+#map{border-radius:14px;border:1px solid var(--line);min-height:520px;height:100%}
+.car{font-size:28px;background:none;border:0;filter:drop-shadow(0 2px 3px #000)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.steps{display:flex;gap:6px;margin:12px 0}.steps span{flex:1;font-size:12px;text-align:center;padding:6px 2px;border-radius:6px;background:#0d1117;color:var(--mute)}.steps .on{background:var(--acc);color:#04121f;font-weight:700}
+.mini{display:flex;gap:12px;align-items:center}.pl{font:700 20px Rajdhani;border:2px solid var(--text);border-radius:6px;padding:0 8px;background:#fff;color:#000}
+#msgs{height:140px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.m{max-width:80%;padding:7px 11px;border-radius:12px;font-size:14px;background:var(--line)}.m.me{align-self:flex-end;background:var(--acc);color:#04121f}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.chips button{background:none;border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:13px;cursor:pointer}
+#cf{display:flex;gap:8px}#cf input{margin:0}
+
+/* history, register */
+.hc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.hc small{color:var(--mute)}.hc.go{cursor:pointer}.hc.go:hover{border-color:var(--acc)}.hc .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rf{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 24px 24px}
+.rf .full{grid-column:1/-1}.rf input[type=file]{padding:9px}
+
+/* dialogs, SOS, toast */
+dialog{margin:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;width:min(440px,92%);padding:0;max-height:88vh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.65)}.dc{padding:24px}.dc .btn{width:100%;margin-top:12px}.dc h3{font-size:26px}
+.pf{display:flex;gap:14px;align-items:center;margin-bottom:12px}.pf .av{width:64px;height:64px;font-size:22px}
+.starin button{background:none;border:0;font-size:38px;color:var(--line);cursor:pointer;padding:0 2px}.starin .on{color:var(--gold)}
+.rev{border-top:1px solid var(--line);padding:8px 0;font-size:14px}
+#sos{position:fixed;left:20px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:500;width:64px;height:64px;border-radius:50%;border:3px solid #fff;background:var(--red);color:#fff;font:700 18px Rajdhani;cursor:pointer;box-shadow:0 0 0 6px rgba(229,72,77,.3)}
+.sosb{background:var(--red);color:#fff}
+.toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(30px);background:var(--acc);color:#04121f;padding:14px 22px;border-radius:10px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;width:max-content;max-width:90%;z-index:900}
+.toast.on{opacity:1;transform:translateX(-50%)}
+
+/* tablet and phone */
+@media(max-width:860px){
+ .view{min-height:auto}
+ #auth.on{grid-template-columns:1fr;min-height:100vh}
+ .hero{padding:24px;gap:28px;border:0;min-height:44vh}.hero .brandimg{height:52px}
+ .ride,.tg{grid-template-columns:1fr;padding:14px 14px 100px;gap:16px}
+ .stage,model-viewer{min-height:300px}
+ #map{min-height:320px;height:46vh}
+ .bar{padding:10px 14px}.wrap{padding:18px 14px 100px}
+ .rf{grid-template-columns:1fr;padding:4px 16px 20px}
+}
+@media(max-width:520px){
+ #hello{display:none}
+ .bar nav{width:100%;justify-content:space-between;gap:6px}.bar nav .btn{flex:1;padding:8px 4px;font-size:13px}
+ .wrap h2{font-size:30px}
+ .grid{grid-template-columns:repeat(2,1fr);gap:10px}.inst{padding:12px}.logo{height:72px;margin-bottom:10px}.inst h3{font-size:19px}.inst small{font-size:12px}
+ #search{max-width:none}
+ .plate{left:14px;bottom:12px}.plate h2{font-size:24px}.hint{display:none}
+ .row{grid-template-columns:1fr}
+ .hc{flex-direction:column;align-items:flex-start}
+ .card{padding:24px}
+ .drv{padding:8px 10px;gap:8px}.fare{font-size:18px}
+ #sos{width:56px;height:56px;left:14px}
+ .toast{bottom:calc(90px + env(safe-area-inset-bottom))}
+ dialog{width:94%}.dc{padding:18px}
+ .gf button{font-size:14px;padding:8px 4px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.bgvid{display:none}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN / SIGN UP -->
+<section id="auth" class="view on">
+  <div class="hero">
+    <video class="bgvid" src="Login%20Video.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+    <div class="shade"></div>
+    <img class="brandimg" src="UniRide%20Logo.png" alt="UniRide" onerror="this.outerHTML='<span class=brand>Uni<b>Ride</b></span>'">
+    <div><h1>Your campus ride, booked in a minute.</h1><p>Pick your university, choose a trusted driver, and see the exact car that will pick you up.</p></div>
+    <div class="road"></div>
+  </div>
+  <div style="display:grid;padding:24px 12px">
+    <form class="card" id="authForm">
+      <div class="tabs"><button type="button" class="on" data-mode="login">Log in</button><button type="button" data-mode="signup">Sign up</button></div>
+      <div id="nameRow" hidden><label>Full name<input id="name" autocomplete="name"></label></div>
+      <label>Email<input id="email" type="email" required autocomplete="email"></label>
+      <label>Password<input id="pass" type="password" required minlength="6" autocomplete="current-password"></label>
+      <div class="err" id="err" role="alert"></div>
+      <button class="btn" id="authBtn">Log in</button>
+    </form>
+  </div>
+</section>
+
+<!-- SHARED TOP BAR -->
+<header class="bar" id="top" hidden>
+  <div class="lt">
+    <img class="brandimg" src="UniRide%20Logo.png" alt="UniRide" onerror="this.outerHTML='<span class=brand>Uni<b>Ride</b></span>'">
+    <button class="btn ghost sm" id="logout">Log out</button>
+  </div>
+  <nav><span id="hello"></span>
+    <button class="btn ghost sm" data-go="inst">Campuses</button>
+    <button class="btn ghost sm" data-go="hist">My trips</button>
+    <button class="btn ghost sm" data-go="reg">Drive with us</button>
+  </nav>
+</header>
+
+<!-- INSTITUTIONS -->
+<section id="inst" class="view"><div class="wrap">
+  <h2>Where are you riding from?</h2>
+  <p>Choose your institution to see drivers available at its campus.</p>
+  <input id="search" placeholder="Search institution" aria-label="Search institution">
+  <div class="grid" id="instGrid"></div>
+</div></section>
+
+<!-- RIDE BOOKING -->
+<section id="ride" class="view"><div class="ride">
+  <div class="stage">
+    <model-viewer id="mv" auto-rotate rotation-per-second="25deg" camera-controls touch-action="pan-y" interaction-prompt="none" shadow-intensity="1.2" shadow-softness=".8" exposure="1.1" environment-image="neutral" camera-orbit="35deg 75deg auto" loading="eager" alt="Driver's vehicle"></model-viewer>
+    <img id="cph" alt="Vehicle photo" hidden>
+    <div class="hint">Drag to look around</div>
+    <div class="plate"><h2 id="carName"></h2><p id="carSub"></p></div>
+  </div>
+  <div class="side">
+    <h2 id="instTitle"></h2><p id="instSub"></p>
+    <div class="gf" id="gf" role="group" aria-label="Filter drivers by gender">
+      <button type="button" data-g="M" aria-pressed="false"><span>♂</span> Male drivers</button>
+      <button type="button" data-g="F" aria-pressed="false"><span>♀</span> Female drivers</button>
+    </div>
+    <div class="drivers" id="drivers"></div>
+    <form class="book" id="bookForm">
+      <label style="margin-top:0">Pickup<input id="pickup" readonly></label>
+      <label>Drop-off<input id="drop" required placeholder="e.g. Batu Pahat bus terminal" autocomplete="off"></label>
+      <div class="fbox" id="fareBox"></div>
+      <div class="row">
+        <label>When<select id="when"><option value="now">Now</option><option value="later">Schedule for later</option></select></label>
+        <label>Passengers<select id="pax"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      </div>
+      <label id="dtl" hidden>Pickup date &amp; time<input type="datetime-local" id="dt"></label>
+      <button class="btn">Book this driver</button>
+    </form>
+  </div>
+</div></section>
+
+<!-- LIVE TRIP -->
+<section id="trip" class="view"><div class="tg">
+  <div id="map"></div>
+  <div class="side">
+    <div class="panel">
+      <h2 id="tStat"></h2><p id="tEta" style="color:var(--mute)"></p>
+      <div class="steps" id="steps"><span>On the way</span><span>Arrived</span><span>On trip</span><span>Done</span></div>
+      <div class="mini" id="tDrv"></div>
+      <button class="btn ghost sm" id="tc" style="margin-top:12px">Cancel ride</button>
+    </div>
+    <div class="panel"><strong>Chat with driver</strong>
+      <div id="msgs" style="margin-top:8px"></div>
+      <div class="chips"><button>Where are you?</button><button>I'm at the main gate</button><button>Please wait 2 minutes</button></div>
+      <form id="cf"><input id="ci" placeholder="Type a message" autocomplete="off" required><button class="btn sm">Send</button></form>
+    </div>
+  </div>
+</div></section>
+
+<!-- TRIP HISTORY -->
+<section id="hist" class="view"><div class="wrap"><h2>My trips</h2><p>Your booking history, upcoming scheduled rides and reviews. Tap an active ride to track it.</p><div id="hl"></div></div></section>
+
+<!-- DRIVER REGISTRATION -->
+<section id="reg" class="view"><div class="wrap" style="max-width:860px">
+  <h2>Drive with UniRide</h2>
+  <p>Register your vehicle and verify your identity to start accepting student rides.</p>
+  <form class="rf" id="rf">
+    <label>Full name (as on IC)<input name="name" required></label>
+    <label>Phone number<input name="phone" type="tel" required></label>
+    <label>Gender<select name="gender" required><option value="">Select</option><option value="M">♂ Male</option><option value="F">♀ Female</option></select></label>
+    <label>IC number<input name="ic" required placeholder="e.g. 010203-01-1234" inputmode="numeric"></label>
+    <label>Driving licence number<input name="lic" required></label>
+    <label>Campus you serve<select name="campus" id="campus"></select></label>
+    <label>Vehicle model<input name="car" required placeholder="e.g. Perodua Axia (2021)"></label>
+    <label>Plate number<input name="plate" required placeholder="e.g. JQX 1234"></label>
+    <label>Colour<input name="color" required></label>
+    <label>Seats for passengers<select name="seats"><option>3</option><option selected>4</option></select></label>
+    <label>Vehicle year<input name="yr" type="number" min="2000" max="2027" value="2020" required></label>
+    <label>Profile photo (selfie)<input name="selfie" type="file" accept="image/*" required></label>
+    <label>Vehicle photo<input name="carph" type="file" accept="image/*" required></label>
+    <label class="full">Photo of IC and driving licence (for verification only)<input name="idph" type="file" accept="image/*" required></label>
+    <button class="btn full" style="margin-top:18px">Submit for verification</button>
+  </form>
+  <h3 style="margin:24px 0 10px;font-size:26px">My applications</h3><div id="rl"></div>
+</div></section>
+
+<button id="sos" hidden aria-label="Emergency SOS">SOS</button>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ---------- DATA ---------- */
+const LOGO_DIR='',MODEL_DIR='';
+const INST=[
+['uitm','UiTM','Universiti Teknologi MARA','Shah Alam, Selangor','#6b3fa0','UiTM.webp',3.069,101.504],
+['uthm','UTHM','Universiti Tun Hussein Onn Malaysia','Parit Raja, Johor','#e0a800','UTHM.png',1.857,103.083],
+['utem','UTeM','Universiti Teknikal Malaysia Melaka','Durian Tunggal, Melaka','#d8392b','UTeM.png',2.309,102.320],
+['umpsa','UMPSA','Universiti Malaysia Pahang Al-Sultan Abdullah','Pekan, Pahang','#1f9d55','UMPSA.png',3.544,103.426],
+['uiam','UIAM','Universiti Islam Antarabangsa Malaysia','Gombak, Selangor','#0f8a5f','UIAM.webp',3.253,101.733],
+['unikl','UniKL','Universiti Kuala Lumpur','Kuala Lumpur','#e4572e','UniKL.avif',3.172,101.701],
+['utm','UTM','Universiti Teknologi Malaysia','Skudai, Johor','#c8102e','UTM.png',1.559,103.638],
+['um','UM','Universiti Malaya','Kuala Lumpur','#2a5db0','UM.webp',3.121,101.654],
+['ukm','UKM','Universiti Kebangsaan Malaysia','Bangi, Selangor','#d9322e','UKM.png',2.925,101.778],
+['usm','USM','Universiti Sains Malaysia','Gelugor, Pulau Pinang','#2563a8','USM.png',5.357,100.303],
+['upm','UPM','Universiti Putra Malaysia','Serdang, Selangor','#b8860b','UPM.png',2.993,101.707],
+['uum','UUM','Universiti Utara Malaysia','Sintok, Kedah','#1c7a3e','UUM.png',6.461,100.506],
+['unimas','UNIMAS','Universiti Malaysia Sarawak','Kota Samarahan, Sarawak','#d62828','UNIMAS.png',1.465,110.428],
+['ums','UMS','Universiti Malaysia Sabah','Kota Kinabalu, Sabah','#1d6fb8','UMS.png',6.034,116.119],
+['upsi','UPSI','Universiti Pendidikan Sultan Idris','Tanjung Malim, Perak','#a4262c','UPSI.png',3.687,101.524],
+['umt','UMT','Universiti Malaysia Terengganu','Kuala Nerus, Terengganu','#0b7285','UMT.png',5.409,103.089],
+['unimap','UniMAP','Universiti Malaysia Perlis','Arau, Perlis','#2b6cb0','UNIMAP.png',6.466,100.300],
+['usim','USIM','Universiti Sains Islam Malaysia','Nilai, Negeri Sembilan','#0f766e','USIM.png',2.844,101.786]
+].map(([id,name,full,loc,c,logo,a,b])=>({id,name,full,loc,c,logo,ll:[a,b]}));
+// m = fare class by vehicle. Plates are sample data.
+const BASE=[
+{name:'Ahmad Faizal',car:'Honda CR-V',file:'honda_cr-v.glb',plate:'JRB 4821',color:'White',seats:4,yr:2019,trips:214,m:1.25},
+{name:'Nurul Aisyah',car:'Perodua Myvi (2005)',file:'2005_perodua_myvi.glb',plate:'JMC 1307',color:'White',seats:4,yr:2005,trips:187,m:.9},
+{name:'Muhammad Hakim',car:'Honda Civic Type R (2023)',file:'2023_honda_civic_type_r.glb',plate:'VQK 7788',color:'Championship White',seats:4,yr:2023,trips:162,m:1.4},
+{name:'Siti Hajar',car:'Honda Jazz (2018)',file:'2018_honda_fit__jazz.glb',plate:'JSH 2210',color:'Silver',seats:4,yr:2018,trips:203,m:1},
+{name:'Daniel Tan',car:'Suzuki Swift Hybrid Plus (2024)',file:'2024_suzuki_swift_hybrid_plus.glb',plate:'JTD 9034',color:'Blue',seats:4,yr:2024,trips:98,m:1.05},
+{name:'Raj Kumar',car:'Nissan Almera / Versa (2015)',file:'2015_nissan_versa_sedan_1.6.glb',plate:'JKR 5566',color:'Grey',seats:4,yr:2015,trips:176,m:.95},
+{name:'Zulkifli Omar',car:'Land Rover Defender 90 (1997)',file:'1997_land_rover_defender_90.glb',plate:'JZO 90',color:'Green',seats:3,yr:1997,trips:73,m:1.5},
+{name:'Farah Nabila',car:'Proton Wira',file:'proton_wire.glb',plate:'JFN 3345',color:'Red',seats:4,yr:1998,trips:251,m:.85}
+];
+const SEED=[[5,'Polite and always on time.'],[5,'Clean car and a smooth drive.'],[5,'Knows the campus routes well.']];
+
+/* ---------- HELPERS ---------- */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const LS={g:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},s:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3500)};
+const dlg=$('#dlg'),modal=h=>{dlg.innerHTML='<div class="dc">'+h+'</div>';dlg.showModal()};
+dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.dataset.x!==undefined)dlg.close()});
+const hav=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 12742*Math.asin(Math.sqrt(x))*1.3};
+// Every fare stays under RM6: base price per vehicle + small distance charge, capped at RM5.50
+const fare=(d,km)=>Math.min(5.5,Math.round((2.5+1.5*(d.m??1)+0.1*km)*2)/2);
+const stars=a=>{const n=Math.round(a);return '★'.repeat(n)+'☆'.repeat(5-n)};
+const rv=n=>LS.g('uniride_rev',{})[n]||[];
+const rate=d=>{const r=rv(d.name),c=d.trips+r.length;return c?{avg:(5*d.trips+r.reduce((a,x)=>a+x.s,0))/c,n:c}:null};
+const av=d=>d.photo?`<img class="av" src="${d.photo}" alt="">`:`<span class="av">${esc(d.name.split(' ').map(w=>w[0]).slice(0,2).join(''))}</span>`;
+const when=t=>new Date(t).toLocaleString('en-MY',{dateStyle:'medium',timeStyle:'short'});
+const shrink=f=>new Promise(r=>{if(!f)return r(null);const i=new Image,u=URL.createObjectURL(f);i.onload=()=>{const k=Math.min(1,320/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.7))};i.onerror=()=>r(null);i.src=u});
+let mode='login',user=null,inst=null,driver=null,list=[],km=null,drop=null,cur=null,tm=null,map,mk={};
+
+function show(id){
+  $$('.view').forEach(v=>v.classList.toggle('on',v.id===id));
+  $('#top').hidden=id==='auth';$('#sos').hidden=!['ride','trip'].includes(id);scrollTo(0,0);
+  const v=$('.bgvid');id==='auth'?v.play().catch(()=>{}):v.pause();
+  if(id==='hist')hist();if(id==='reg')regList();if(id==='trip'&&map)setTimeout(()=>map.invalidateSize(),60);
+}
+$$('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+
+/* ---------- AUTH (demo only: stored in this browser, not secure) ---------- */
+$$('.tabs button').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$$('.tabs button').forEach(x=>x.classList.toggle('on',x===b));$('#nameRow').hidden=mode!=='signup';$('#authBtn').textContent=mode==='signup'?'Create account':'Log in';$('#err').textContent=''});
+$('#authForm').onsubmit=e=>{
+  e.preventDefault();const email=$('#email').value.trim().toLowerCase(),pass=$('#pass').value,users=LS.g('uniride_users',{});
+  if(mode==='signup'){const name=$('#name').value.trim();if(!name)return $('#err').textContent='Enter your full name.';if(users[email])return $('#err').textContent='This email already has an account. Log in instead.';users[email]={name,pass};LS.s('uniride_users',users)}
+  else if(!users[email]||users[email].pass!==pass)return $('#err').textContent='Email or password is incorrect.';
+  user={email,name:users[email].name};LS.s('uniride_session',user);enter();
+};
+$('#logout').onclick=()=>{user=null;LS.s('uniride_session',null);show('auth')};
+function enter(){$('#hello').textContent='Hi, '+user.name.split(' ')[0];renderInst();approve();show('inst')}
+
+/* ---------- INSTITUTIONS ---------- */
+function renderInst(){
+  const q=$('#search').value.toLowerCase();
+  $('#instGrid').innerHTML=INST.filter(i=>(i.name+i.full).toLowerCase().includes(q)).map(i=>`<button class="inst" style="--c:${i.c}" data-id="${i.id}"><div class="logo"><img src="${LOGO_DIR+i.logo}" alt="${i.name} logo" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${i.name}'}))"></div><h3>${i.name}</h3><small>${i.full}<br>${i.loc}</small></button>`).join('')||'<p>No institution matches your search.</p>';
+}
+$('#search').oninput=renderInst;
+$('#instGrid').onclick=e=>{const b=e.target.closest('.inst');if(b)openRide(b.dataset.id)};
+$('#campus').innerHTML=INST.map(i=>`<option value="${i.id}">${i.name}</option>`).join('');
+
+/* ---------- RIDE: drivers, profile, fare, booking ---------- */
+function openRide(id){
+  inst=INST.find(i=>i.id===id);const k=INST.indexOf(inst)%BASE.length;
+  const regs=LS.g('uniride_regs',[]).filter(r=>r.status==='Verified'&&r.inst===id);
+  all=BASE.slice(k).concat(BASE.slice(0,k),regs);gsel='';list=all;syncGF();km=null;drop=null;last={q:'',ll:null};
+  $('#instTitle').textContent=inst.name+' drivers';$('#instSub').textContent=list.length+' verified drivers near '+inst.full;
+  $('#pickup').value=inst.full+', '+inst.loc;$('#drop').value='';
+  renderDrivers(0);show('ride');
+}
+function renderDrivers(sel){
+  if(sel!=null)driver=list[sel];
+  $('#drivers').innerHTML=list.map((d,i)=>{const r=rate(d);return `<div class="drv ${d===driver?'on':''}" data-i="${i}">${av(d)}<div><strong>${esc(d.name)} <span class="gs ${gen(d)}">${{M:'♂',F:'♀'}[gen(d)]||''}</span> <span class="badge">✔ Verified</span></strong><small>${esc(d.car)} · ${2+(i*2)%7} min away</small><br>${r?`<span class="stars">${stars(r.avg)}</span> <small>${r.avg.toFixed(1)} (${r.n})</small>`:'<small>New driver</small>'} <button class="lnk" data-p="${i}">Profile</button></div><span class="fare">${km?'':'~'}RM${fare(d,km||5)}</span></div>`}).join('');
+  if(sel!=null)showCar();fareBox();
+}
+function showCar(){
+  const d=driver,r=rate(d);
+  $('#mv').hidden=!d.file;$('#cph').hidden=!!d.file;
+  if(d.file)$('#mv').src=MODEL_DIR+d.file;else $('#cph').src=d.carPhoto||'';
+  $('#carName').textContent=d.car;$('#carSub').innerHTML=`${esc(d.name)} · ${esc(d.plate)} · <span class="stars">${r?stars(r.avg):''}</span> ${r?r.avg.toFixed(1):'New'}`;
+}
+function fareBox(){$('#fareBox').innerHTML=km?`${km.toFixed(1)} km · Estimated fare <b>RM${fare(driver,km)}</b><br><small style="color:var(--mute)">Estimate only. Final fare may vary with traffic.</small>`:'Enter a drop-off to see your estimated fare.'}
+$('#drivers').onclick=e=>{
+  const p=e.target.closest('[data-p]');if(p)return profile(+p.dataset.p);
+  const r=e.target.closest('.drv');if(r){driver=list[+r.dataset.i];renderDrivers(+r.dataset.i)}
+};
+function profile(i){
+  const d=list[i],r=rate(d);let rs=rv(d.name).slice(-3).reverse().map(x=>[x.s,x.t]);
+  if(d.trips&&rs.length<3)rs=rs.concat(SEED.slice(0,3-rs.length));
+  modal(`<div class="pf">${av(d)}<div><h3>${esc(d.name)}</h3><span class="badge">✔ ID &amp; licence verified</span></div></div>
+  <p>${r?`<span class="stars">${stars(r.avg)}</span> <b>${r.avg.toFixed(1)}</b> · ${r.n} ratings`:'New driver · no ratings yet'}</p>
+  <p style="color:var(--mute);margin:8px 0">${esc(d.car)} · ${esc(d.color)} · ${d.yr} · ${d.seats} passenger seats<br>Plate <b style="color:var(--text)">${esc(d.plate)}</b> · ${d.trips} completed trips</p>
+  ${rs.map(x=>`<div class="rev"><span class="stars">${stars(x[0])}</span><br>${esc(x[1]||'(no comment)')}</div>`).join('')}
+  <button class="btn" id="sel">Choose this driver</button>`);
+  $('#sel').onclick=()=>{dlg.close();driver=d;renderDrivers(i)};
+}
+
+/* gender filter */
+let all=[],gsel='';
+const FEMALE=['Nurul Aisyah','Siti Hajar','Farah Nabila'];
+const gen=d=>d.g||(FEMALE.includes(d.name)?'F':BASE.some(b=>b.name===d.name)?'M':'');
+function syncGF(){$$('#gf button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===gsel))}
+$('#gf').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  gsel=gsel===b.dataset.g?'':b.dataset.g; // tap the same button again to show everyone
+  list=gsel?all.filter(d=>gen(d)===gsel):all;syncGF();
+  $('#instSub').textContent=list.length+(gsel==='M'?' male':gsel==='F'?' female':' verified')+' drivers near '+inst.full;
+  $('#drivers').scrollTop=0;const i=list.indexOf(driver);renderDrivers(i<0?0:i);
+};
+
+let gt,last={q:'',ll:null};
+async function locate(){
+  const q=$('#drop').value.trim();if(!q){km=null;drop=null;renderDrivers();return null}
+  if(last.q===q&&last.ll)return drop=last.ll;
+  try{const [la,lo]=inst.ll,vb=`&viewbox=${lo-.4},${la+.4},${lo+.4},${la-.4}&bounded=1`; // look near the campus first
+    let r=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=my'+vb+'&q='+encodeURIComponent(q))).json();
+    if(!r[0])r=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=my&q='+encodeURIComponent(q))).json();
+    if(!r[0]){toast('Could not find that place. Try a more specific name.');return null}
+    last={q,ll:[+r[0].lat,+r[0].lon]};drop=last.ll;km=hav(inst.ll,drop);renderDrivers();return drop}
+  catch{toast('Could not look up that place. Check your internet connection.');return null}
+}
+$('#drop').oninput=()=>{clearTimeout(gt);gt=setTimeout(locate,800)};
+const lt=ms=>new Date(ms-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16);
+$('#when').onchange=e=>{const l=e.target.value==='later';$('#dtl').hidden=!l;if(l){$('#dt').min=lt(Date.now());$('#dt').value=lt(Date.now()+36e5)}};
+const trips=()=>LS.g('uniride_trips',[]);
+function saveTrip(t){const a=trips(),i=a.findIndex(x=>x.id===t.id);i<0?a.push(t):a[i]=t;LS.s('uniride_trips',a)}
+$('#bookForm').onsubmit=async e=>{
+  e.preventDefault();const ll=await locate();if(!ll)return;
+  const later=$('#when').value==='later',ts=later?new Date($('#dt').value).getTime():0;
+  if(later&&!(ts>Date.now()+6e4))return toast('Please choose a future pickup time.');
+  const t={id:Date.now(),user:user.email,inst:inst.name,pickup:inst.full,pickLL:inst.ll,drop:$('#drop').value.trim(),dropLL:ll,km,driver:driver.name,car:driver.car,plate:driver.plate,photo:driver.photo||null,fare:fare(driver,km),pax:+$('#pax').value,when:ts,status:later?'Scheduled':'Active',msgs:[]};
+  saveTrip(t);
+  if(later){toast('Ride scheduled for '+when(ts));show('hist')}else startTrip(t);
+};
+
+/* ---------- LIVE TRACKING (simulated driver movement on a real map) ---------- */
+const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+function startTrip(t){
+  if(!window.L)return toast('The map could not load. Check your internet connection.');
+  clearInterval(tm);cur=t;t.status='Active';saveTrip(t);show('trip');
+  const p=t.pickLL,d=t.dropLL,a=Math.random()*6.28,s=[p[0]+Math.cos(a)*.015,p[1]+Math.sin(a)*.015];
+  if(!map){map=L.map('map');L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map)}
+  else Object.values(mk).forEach(m=>m.remove());
+  mk.p=L.circleMarker(p,{radius:9,color:'#3ea6ff',fillOpacity:.9}).addTo(map).bindTooltip('Pickup');
+  mk.d=L.marker(d).addTo(map).bindTooltip('Drop-off');
+  mk.c=L.marker(s,{icon:L.divIcon({html:'🚗',className:'car',iconSize:[30,30]})}).addTo(map);
+  setTimeout(()=>{map.invalidateSize();map.fitBounds([s,p,d],{padding:[40,40]})},80);
+  $('#tDrv').innerHTML=`${av({name:t.driver,photo:t.photo})}<div><strong>${esc(t.driver)}</strong><br><small style="color:var(--mute)">${esc(t.car)}</small></div><span class="pl" style="margin-left:auto">${esc(t.plate)}</span>`;
+  $('#tc').hidden=false;renderMsgs();
+  let ph=0,k=0;const N1=20,N2=30;
+  const set=(st,eta,step)=>{$('#tStat').textContent=st;$('#tEta').textContent=eta;$$('#steps span').forEach((x,i)=>x.classList.toggle('on',i<=step))};
+  const tick=()=>{
+    if(ph===0){const x=k/N1;cur.pos=lerp(s,p,x);set('Driver is on the way',`Arriving in about ${Math.max(1,Math.ceil((1-x)*5))} min`,0);cur.eta=Math.max(1,Math.ceil((1-x)*5));if(++k>N1){ph=1;k=0}}
+    else if(ph===1){set('Your driver has arrived','Meet at the pickup point · '+t.plate,1);$('#tc').hidden=true;if(++k>3){ph=2;k=0}}
+    else if(ph===2){const x=k/N2;cur.pos=lerp(p,d,x);set('On trip',`Arriving at drop-off in about ${Math.max(1,Math.ceil((1-x)*t.km*2))} min`,2);cur.eta=0;if(++k>N2){ph=3}}
+    else{clearInterval(tm);t.status='Completed';saveTrip(t);set('You have arrived','Fare RM'+t.fare+' · Thank you for riding with UniRide',3);setTimeout(()=>rateDlg(t),800)}
+    mk.c.setLatLng(cur.pos||s);if(ph===0&&k===1||ph===2&&k===1)map.panTo(cur.pos);
+  };
+  cur.pos=s;tick();tm=setInterval(tick,1000);
+}
+$('#tc').onclick=()=>{clearInterval(tm);cur.status='Cancelled';saveTrip(cur);toast('Ride cancelled.');show('hist')};
+
+/* ---------- CHAT (driver replies are simulated) ---------- */
+function renderMsgs(){$('#msgs').innerHTML=cur.msgs.map(m=>`<div class="m ${m.f}">${esc(m.t)}</div>`).join('')||'<small style="color:var(--mute)">Say hi to your driver.</small>';$('#msgs').scrollTop=1e6}
+function send(txt){
+  const t=cur;t.msgs.push({f:'me',t:txt});saveTrip(t);renderMsgs();
+  setTimeout(()=>{const r=/where|mana/i.test(txt)?`I'm about ${t.eta||2} min away.`:/wait|tunggu/i.test(txt)?'No problem, I will wait.':/gate|pintu|lobby/i.test(txt)?'Got it, heading there now.':'Okay, noted 👍';t.msgs.push({f:'d',t:r});saveTrip(t);if(cur===t)renderMsgs()},1300);
+}
+$('#cf').onsubmit=e=>{e.preventDefault();const v=$('#ci').value.trim();if(v){send(v);$('#ci').value=''}};
+$('.chips').onclick=e=>{if(e.target.tagName==='BUTTON')send(e.target.textContent)};
+
+/* ---------- RATING & REVIEW ---------- */
+function rateDlg(t){
+  let s=5;modal(`<h3>How was your ride with ${esc(t.driver)}?</h3><div class="starin" id="st">${[1,2,3,4,5].map(n=>`<button type="button" data-s="${n}" aria-label="${n} stars">★</button>`).join('')}</div><textarea id="rt" rows="3" placeholder="Write a review (optional)"></textarea><button class="btn" id="rs">Submit review</button><button class="btn ghost" data-x>Skip</button>`);
+  const paint=()=>$$('#st button').forEach((b,i)=>b.classList.toggle('on',i<s));paint();
+  $('#st').onclick=e=>{const b=e.target.closest('button');if(b){s=+b.dataset.s;paint()}};
+  $('#rs').onclick=()=>{const all=LS.g('uniride_rev',{});(all[t.driver]=all[t.driver]||[]).push({s,t:$('#rt').value.trim().slice(0,300),by:user.name.split(' ')[0]});LS.s('uniride_rev',all);t.rating=s;saveTrip(t);dlg.close();toast('Thanks for your review!');if($('#hist').classList.contains('on'))hist()};
+}
+
+/* ---------- HISTORY & ADVANCE BOOKINGS ---------- */
+function hist(){
+  const ts=trips().filter(t=>t.user===user.email).sort((a,b)=>b.id-a.id),cls={Completed:'',Scheduled:'w',Active:'w',Cancelled:'r'};
+  $('#hl').innerHTML=ts.map(t=>`<div class="hc ${t.status==='Active'?'go':''}" data-id="${t.id}" ${t.status==='Active'?'role="button" tabindex="0" title="Tap to track this ride"':''}><div><strong>${esc(t.inst)} → ${esc(t.drop)}</strong><br><small>${when(t.when||t.id)} · ${esc(t.driver)} · ${esc(t.car)} (${esc(t.plate)}) · ${t.km.toFixed(1)} km</small></div><div class="acts"><b class="fare">RM${t.fare}</b><span class="badge ${cls[t.status]}">${t.status}</span>${
+    t.status==='Scheduled'?`<button class="btn sm" data-a="go" data-id="${t.id}">Start now (demo)</button><button class="btn ghost sm" data-a="no" data-id="${t.id}">Cancel</button>`:
+    t.status==='Completed'?(t.rating?`<span class="stars">${stars(t.rating)}</span>`:`<button class="btn ghost sm" data-a="rate" data-id="${t.id}">Rate</button>`):''}</div></div>`).join('')||'<p>No trips yet. Book your first ride from the Campuses page.</p>';
+}
+$('#hl').onclick=e=>{const b=e.target.closest('[data-a]'),c=e.target.closest('.hc.go');
+  if(b){const t=trips().find(x=>x.id==b.dataset.id);if(b.dataset.a==='go')startTrip(t);else if(b.dataset.a==='rate')rateDlg(t);else{t.status='Cancelled';saveTrip(t);hist();toast('Booking cancelled.')}}
+  else if(c)startTrip(trips().find(x=>x.id==c.dataset.id))};
+$('#hl').onkeydown=e=>{if(e.key==='Enter'&&e.target.classList.contains('go'))e.target.click()};
+
+/* ---------- SOS ---------- */
+$('#sos').onclick=()=>{
+  const live=cur&&cur.status==='Active',p=(live&&cur.pos)||(inst&&inst.ll)||[0,0],c=LS.g('uniride_contact','');
+  const msg=encodeURIComponent(`UniRide SOS! I need help. ${live?`Driver ${cur.driver}, ${cur.car} ${cur.plate}. `:''}My location: https://maps.google.com/?q=${p[0].toFixed(5)},${p[1].toFixed(5)}`);
+  modal(`<h3 style="color:#ff8a8e">Emergency</h3><p style="color:var(--mute);margin-top:6px">If you are in danger, call for help now. Your live location is included when you message your contact.</p>
+  <a class="btn sosb" href="tel:999">Call 999 (police / ambulance)</a>
+  <label>Emergency contact number<input id="ec" type="tel" value="${esc(c)}" placeholder="e.g. 0123456789"></label>
+  <a class="btn ghost" id="sm" href="sms:${esc(c)}?body=${msg}">Send my location by SMS</a><button class="btn ghost" data-x>Close</button>`);
+  $('#ec').oninput=e=>{LS.s('uniride_contact',e.target.value);$('#sm').href='sms:'+e.target.value+'?body='+msg};
+};
+
+/* ---------- DRIVER REGISTRATION & VERIFICATION ---------- */
+$('#rf').onsubmit=async e=>{
+  e.preventDefault();const f=e.target,v=n=>f[n].value.trim();
+  if(!/^\d{6}-?\d{2}-?\d{4}$/.test(v('ic')))return toast('Enter a valid 12-digit IC number.');
+  const [photo,carPhoto]=await Promise.all([shrink(f.selfie.files[0]),shrink(f.carph.files[0])]);
+  // IC, licence number and ID photo are used for the check only and are NOT saved.
+  const r=LS.g('uniride_regs',[]);
+  r.push({id:Date.now(),email:user.email,name:v('name'),phone:v('phone'),g:f.gender.value,inst:f.campus.value,car:v('car'),plate:v('plate').toUpperCase(),color:v('color'),seats:+f.seats.value,yr:+f.yr.value,photo,carPhoto,status:'Pending',trips:0,m:1,t:Date.now()});
+  LS.s('uniride_regs',r);f.reset();regList();toast('Application received. Verifying your documents…');setTimeout(approve,6000);
+};
+function approve(){const r=LS.g('uniride_regs',[]);let ch=0;r.forEach(x=>{if(x.status==='Pending'&&Date.now()-x.t>5500){x.status='Verified';ch++}});if(ch){LS.s('uniride_regs',r);if($('#reg').classList.contains('on')){regList();toast('Your driver account is verified!')}}}
+function regList(){
+  const r=LS.g('uniride_regs',[]).filter(x=>x.email===user.email);
+  $('#rl').innerHTML=r.map(x=>`<div class="hc"><div class="mini">${av(x)}<div><strong>${esc(x.name)}</strong><br><small>${esc(x.car)} · ${esc(x.plate)} · ${esc((INST.find(i=>i.id===x.inst)||{}).name)}</small></div></div><span class="badge ${x.status==='Verified'?'':'w'}">${x.status==='Verified'?'✔ Verified · visible to students':'Pending verification'}</span></div>`).join('')||'<p style="color:var(--mute)">No applications yet.</p>';
+}
+
+/* resume session */
+user=LS.g('uniride_session',null);if(user)enter();
+$('#mv').addEventListener('error',()=>toast('Could not load the 3D model. Run this page from a local server.'));
+</script>            
+</body>
+</html>
